@@ -1,0 +1,8 @@
+{
+  "name": "Nam Emoun Maintenance Tracker",
+  "description": "A comprehensive tracking and dashboard system for Nam Emoun Hydropower Plant maintenance, repairs, and equipment management.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": []
+}

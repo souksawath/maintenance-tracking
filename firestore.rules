@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation for MaintenanceRecord
+    function isValidMaintenanceRecord(data) {
+      // Basic keys check
+      let requiredKeys = ['location', 'taskType', 'startDate', 'status', 'userId', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(requiredKeys)
+        && data.location is string && data.location.size() <= 500
+        && data.taskType in ['Repair', 'Replacement', 'Painting', 'Other']
+        && (data.taskType != 'Other' || (data.customTaskType is string && data.customTaskType.size() <= 500))
+        && data.startDate is timestamp
+        && (data.endDate == null || data.endDate is timestamp)
+        && data.responsiblePerson is string && data.responsiblePerson.size() <= 200
+        && data.status in ['In Progress', 'Completed', 'Cancelled']
+        && data.userId == request.auth.uid
+        && (data.photoBefore == null || (data.photoBefore is string && data.photoBefore.size() <= 2000000))
+        && (data.photoAfter == null || (data.photoAfter is string && data.photoAfter.size() <= 2000000));
+    }
+
+    match /maintenance_records/{recordId} {
+      // LIST: Strictly enforce that only signed-in users can list
+      allow list: if isSignedIn(); 
+      allow get: if isSignedIn();
+      
+      allow create: if isSignedIn() 
+        && isValidId(recordId)
+        && isValidMaintenanceRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isOwner(existing().userId)
+        && isValidMaintenanceRecord(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasAny(['location', 'taskType', 'customTaskType', 'startDate', 'endDate', 'responsiblePerson', 'status', 'photoBefore', 'photoAfter', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+  }
+}

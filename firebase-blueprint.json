@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "MaintenanceRecord": {
+      "title": "Maintenance Record",
+      "description": "A record of maintenance, repair, or equipment replacement at Nam Emoun Hydropower Plant.",
+      "type": "object",
+      "properties": {
+        "location": {
+          "type": "string",
+          "description": "The specific point or location of the work."
+        },
+        "taskType": {
+          "type": "string",
+          "enum": ["Repair", "Replacement", "Painting", "Other"],
+          "description": "The category of the maintenance work."
+        },
+        "customTaskType": {
+          "type": "string",
+          "description": "A custom description if taskType is 'Other'."
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the maintenance started."
+        },
+        "endDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the maintenance ended."
+        },
+        "responsiblePerson": {
+          "type": "string",
+          "description": "The person in charge of the task."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["In Progress", "Completed", "Cancelled"],
+          "description": "Current status of the maintenance."
+        },
+        "photoBefore": {
+          "type": "string",
+          "description": "Data URL or link to the photo before improvement."
+        },
+        "photoAfter": {
+          "type": "string",
+          "description": "Data URL or link to the photo after improvement."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who created the record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["location", "taskType", "startDate", "status", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/maintenance_records/{recordId}": {
+      "schema": "MaintenanceRecord",
+      "description": "Collection of maintenance records."
+    }
+  }
+}
